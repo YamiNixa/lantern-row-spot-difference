@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Row — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #150e28; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1100px 600px at 50% -10%, #4a2a5e 0%, #241738 55%, #150e28 100%);
+    color: #f7ecd2; min-height: 100vh; padding: 10px 16px 12px;
+  }
+  header { max-width: 1160px; margin: 0 auto 7px; display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+  .brand h1 { font-size: 29px; letter-spacing: .5px; color: #ffd98a; text-shadow: 0 2px 14px rgba(255,170,60,.45); }
+  .brand p { font-style: italic; color: #cdb8e8; font-size: 14px; margin-top: 2px; }
+  .hud { margin-left: auto; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .chip {
+    background: rgba(255,240,210,.09); border: 1px solid rgba(255,217,138,.4);
+    border-radius: 12px; padding: 5px 14px; text-align: center; min-width: 118px;
+  }
+  .chip .big { font-size: 19px; font-weight: bold; color: #fff3d6; }
+  .chip .small { font-size: 11.5px; color: #cdb8e8; letter-spacing: .6px; text-transform: uppercase; }
+  #counter { color: #ffd98a; }
+  .pips { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
+  .pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255,217,138,.65); display: inline-block; }
+  .pip.on { background: #ffd166; box-shadow: 0 0 8px rgba(255,209,102,.9); }
+  .timebar { max-width: 1160px; margin: 0 auto 8px; height: 12px; border-radius: 8px;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,217,138,.35); overflow: hidden; position: relative; }
+  .time-fill { height: 100%; width: 100%; border-radius: 8px;
+    background: linear-gradient(90deg, #e07856, #f2c14e, #37b873); transition: width .2s linear; }
+  .time-fill.warn { background: linear-gradient(90deg, #e07856, #f2a541); }
+  .time-fill.danger { background: linear-gradient(90deg, #c92a2a, #ff6b4d); animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { filter: brightness(.85); } to { filter: brightness(1.25); } }
+  #stage { max-width: 1160px; margin: 0 auto; display: flex; gap: 16px; justify-content: center; position: relative; }
+  .panel-wrap { flex: 1 1 0; max-width: 572px; }
+  .panel-label { text-align: center; font-size: 13px; letter-spacing: 2.5px; color: #cdb8e8; margin-bottom: 5px; text-transform: uppercase; }
+  canvas {
+    width: 100%; height: auto; display: block; border-radius: 14px; cursor: crosshair;
+    border: 3px solid rgba(255,217,138,.55); box-shadow: 0 14px 38px rgba(0,0,0,.55), 0 0 0 6px rgba(36,23,56,.9);
+    background: #241738;
+  }
+  .controls { max-width: 1160px; margin: 10px auto 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer;
+    color: #3a1e10; background: linear-gradient(180deg, #ffe1a0, #f2b95e);
+    border: 1px solid #c98a2e; border-radius: 12px; padding: 8px 20px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  }
+  button:hover:not(:disabled) { filter: brightness(1.07); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: rgba(255,240,210,.1); color: #f7ecd2; border-color: rgba(255,217,138,.45); }
+  .keys { color: #cdb8e8; font-size: 13.5px; font-style: italic; margin-left: auto; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(14,8,30,.62); backdrop-filter: blur(2px); z-index: 10; padding: 20px;
+  }
+  .card {
+    background: linear-gradient(180deg, #3a2456, #271840); border: 2px solid rgba(255,217,138,.6);
+    border-radius: 20px; padding: 34px 44px; text-align: center; max-width: 620px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .card h1 { font-size: 40px; color: #ffd98a; margin: 6px 0 8px; }
+  .card .sub { font-style: italic; color: #cdb8e8; margin-bottom: 14px; }
+  .card p { line-height: 1.65; font-size: 16.5px; margin-bottom: 20px; }
+  .card .lanterns { font-size: 30px; letter-spacing: 8px; }
+  .card .stars { font-size: 44px; color: #ffd166; text-shadow: 0 0 18px rgba(255,209,102,.8); letter-spacing: 6px; }
+  @media (max-width: 760px) { #stage { flex-direction: column; align-items: center; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>🏮 Lantern Row</h1>
+    <p id="place">Lantern Row, first lamps</p>
+  </div>
+  <div class="hud">
+    <div class="chip"><div class="small" id="sceneName">Scene 1 of 6</div><div class="big" id="counter">Found 0 of 7 · 7 remain</div><div class="pips" id="pips"></div></div>
+    <div class="chip"><div class="small">Time left</div><div class="big" id="clock">2:50</div></div>
+    <div class="chip"><div class="small">Lanterns lit</div><div class="big" id="score">Score 0</div></div>
+  </div>
+</header>
+<div class="timebar"><div class="time-fill" id="timeFill"></div></div>
+
+<main id="stage">
+  <div class="panel-wrap">
+    <div class="panel-label">— Left stall row —</div>
+    <canvas id="panelA" width="560" height="420"></canvas>
+  </div>
+  <div class="panel-wrap">
+    <div class="panel-label">— Right stall row —</div>
+    <canvas id="panelB" width="560" height="420"></canvas>
+  </div>
+</main>
+
+<div class="controls">
+  <button id="hintBtn">Hint (3) [H]</button>
+  <button id="pauseBtn" class="ghost">Pause [P]</button>
+  <button id="muteBtn" class="ghost" title="Sound on/off">🔊</button>
+  <span class="keys">Click a difference in either panel · wrong tap −5s · hint −50 pts</span>
+</div>
+
+<div id="overlay"></div>
+
+<script src="src/scenes.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/play.js"></script>
+<script src="src/boot.js"></script>
+</body>
+</html>
